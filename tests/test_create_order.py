@@ -1,7 +1,7 @@
 import pytest
 import requests
 import allure
-from data import CourierData
+from data import CourierData, Urls
 
 
 @allure.epic("Управление заказами")
@@ -20,7 +20,7 @@ class TestCreateOrder:
         payload["color"] = color
 
         with allure.step(f"Создание заказа с цветом: {color or 'не указан'}"):
-            response = requests.post(f"{CourierData.BASE_URL}/orders", json=payload)
+            response = requests.post(f"{Urls.BASE_URL}{Urls.CREATE_ORDER}", json=payload)
 
         with allure.step("Проверка: статус 201 и наличие номера трека"):
             assert response.status_code == 201, f"Ожидался 201, получен {response.status_code}"

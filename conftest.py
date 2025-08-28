@@ -5,20 +5,21 @@ from data import CourierData
 @pytest.fixture
 def create_courier():
     """
-    Фикстура создаёт нового курьера перед тестом и удаляет после.
-    Возвращает список: [login, password, first_name]
+    Фикстура создаёт нового курьера.
+    Если не удалось — падает с понятным сообщением, но без assert.
     """
     login, password, first_name = "", "", ""
-    try:
-        registration_data = CourierData.register_new_courier()
-        assert len(registration_data) == 3, "Не удалось зарегистрировать курьера"
-        login, password, first_name = registration_data
-        yield registration_data
-    finally:
-        # Удаляем курьера после теста
-        if login and password:
-            CourierData.delete_courier_by_login(login, password)
+    registration_data = CourierData.register_new_courier()
 
+    if len(registration_data) != 3:
+        pytest.fail("Не удалось зарегистрировать курьера: register_new_courier вернул пустой список")
+
+    login, password, first_name = registration_data
+
+    yield registration_data
+
+    # Удаляем курьера после теста
+    CourierData.delete_courier_by_login(login, password)
 
 @pytest.fixture
 def courier_credentials(create_courier):

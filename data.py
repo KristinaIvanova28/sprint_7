@@ -1,4 +1,3 @@
-
 import requests
 import time
 from generators import (
@@ -14,13 +13,36 @@ from generators import (
 )
 
 
+class Urls:
+    """
+    Класс для хранения базового URL и всех эндпоинтов.
+    Централизованное место для всех путей API.
+    """
+    BASE_URL = "https://qa-scooter.praktikum-services.ru"
+    CREATE_COURIER = "/api/v1/courier"
+    LOGIN_COURIER = "/api/v1/courier/login"
+    DELETE_COURIER = "/api/v1/courier/{}"
+    CREATE_ORDER = "/api/v1/orders"
+    GET_ORDERS = "/api/v1/orders"
+
+
 class CourierData:
-    BASE_URL = "https://qa-scooter.praktikum-services.ru/api/v1"
+    """
+    Утилитарный класс для работы с данными курьера:
+    - регистрация
+    - удаление
+    - генерация данных для заказа
+    """
 
     @staticmethod
     def register_new_courier(retries=3, delay=2):
         """
-        Регистрирует нового курьера с повторными попытками
+        Регистрирует нового курьера с уникальными данными.
+        При неудаче делает повторные попытки.
+
+        :param retries: количество попыток
+        :param delay: задержка между попытками (сек)
+        :return: [login, password, first_name] или []
         """
         for attempt in range(retries):
             login = random_login()
@@ -34,12 +56,16 @@ class CourierData:
             }
 
             try:
-                response = requests.post(f"{CourierData.BASE_URL}/courier", data=payload, timeout=10)
+                response = requests.post(
+                    f"{Urls.BASE_URL}{Urls.CREATE_COURIER}",
+                    data=payload,
+                    timeout=10
+                )
                 if response.status_code == 201:
                     return [login, password, first_name]
                 elif response.status_code == 409:
-                    print(f"[Попытка {attempt + 1}] Логин '{login}' уже занят. Повтор...")
-                    continue  # попробуем другой логин
+                    print(f"[Попытка {attempt + 1}] Логин '{login}' уже занят. Пробуем другой...")
+                    continue
                 else:
                     print(f"[Попытка {attempt + 1}] Ошибка {response.status_code}: {response.text}")
             except requests.exceptions.RequestException as e:
@@ -52,22 +78,32 @@ class CourierData:
 
     @staticmethod
     def delete_courier_by_login(login, password):
-        """Удаляет курьера по логину и паролю"""
+        """
+        Удаляет курьера по логину и паролю.
+        Сначала логинится, чтобы получить id.
+        Игнорирует ошибки (например, если курьера уже нет).
+        """
         try:
             login_response = requests.post(
-                f"{CourierData.BASE_URL}/courier/login",
+                f"{Urls.BASE_URL}{Urls.LOGIN_COURIER}",
                 data={"login": login, "password": password},
                 timeout=10
             )
             if login_response.status_code == 200:
                 courier_id = login_response.json()["id"]
-                requests.delete(f"{CourierData.BASE_URL}/courier/{courier_id}", timeout=10)
-        except:
-            pass  # игнорируем ошибки удаления
+                requests.delete(
+                    f"{Urls.BASE_URL}{Urls.DELETE_COURIER.format(courier_id)}",
+                    timeout=10
+                )
+        except Exception as e:
+            pass  # Игнорируем любые ошибки удаления
 
     @staticmethod
     def get_default_order_payload():
-        """Возвращает шаблон тела заказа с фейковыми данными"""
+        """
+        Возвращает шаблон тела заказа с фейковыми данными.
+        Цвет по умолчанию — не указан.
+        """
         return {
             "firstName": random_first_name(),
             "lastName": random_last_name(),
